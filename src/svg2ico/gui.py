@@ -7,6 +7,7 @@ import threading
 import logging
 from importlib.metadata import version, metadata
 from .converter import PRESET_ICO_SIZES
+import sys
 
 # MARK: define constants
 
@@ -87,6 +88,10 @@ class MainFrame(wx.Frame):
 
         self.SetSize(self.FromDIP(wx.Size(*WINDOW_SIZE)))
         self.SetIcon(wx.Icon(str(base_path / 'example.drawio.ico')))
+        if sys.platform == 'darwin':
+            # Applicationメニューを表示してQuit(Cmd+Q)できるようにする
+            menu_bar = wx.MenuBar()
+            self.SetMenuBar(menu_bar)
 
         self.Bind(EVT_FILE_CONVERTED, self.__on_file_converted)
 
