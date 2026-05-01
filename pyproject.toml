@@ -43,6 +43,8 @@ version = "0.0.0"
 [tool.poetry-dynamic-versioning]
 enable = true
 
-# HowTo: poetry add debugpy --group dev && poetry install --with dev
-[tool.poetry.group.dev.dependencies]
-debugpy = "^1.8.14"
+[dependency-groups]
+dev = [
+    "debugpy>=1.8.20",
+    "ruff>=0.15.12",
+]
