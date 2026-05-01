@@ -46,37 +46,8 @@ class FileDropTarget(wx.FileDropTarget):
         self.window = window
 
     def OnDropFiles(self, x, y, filenames):
-        preset = self.window.get_selected_preset()
-        if not preset:
-            wx.MessageBox(
-                f'icon preset is not selected.', 
-                parent=self.window, 
-                style=wx.OK_DEFAULT|wx.ICON_ERROR, 
-            )
-            return True
-        self.window.preview_sizer.Clear(True)
-        th = threading.Thread(
-            target=self.__worker, 
-            args=(preset, filenames.copy()),
-            daemon=True, 
-        )
-        th.start()
-
+        self.window.convert_files(filenames)
         return True
-    
-    def __worker(self, preset, filenames):
-        for filename in filenames:
-            self.__convert(preset, filename)
-
-    def __convert(self, preset, filename):
-        try:
-            output = convert(preset, filename)
-            event = FileConvertedEvent(output)
-            wx.QueueEvent(self.window, event.Clone())
-        except Exception as excep:
-            logging.error(f'Error occurred in __convert method: {str(excep)}')
-            event = FileConvertedEvent('')
-            wx.QueueEvent(self.window, event.Clone())
 
 # MARK: main window
 
@@ -125,6 +96,9 @@ class MainFrame(wx.Frame):
         panel.SetSizerAndFit(sizer)
 
         panel.SetDropTarget(FileDropTarget(self))
+        self.thread = None
+
+        self.Bind(wx.EVT_CLOSE, self.__on_close)
 
     def add_thumbnail(self, bitmap: wx.Bitmap):
         sb = wx.StaticBitmap(self.preview_panel, bitmap=bitmap)
@@ -137,6 +111,55 @@ class MainFrame(wx.Frame):
                 return i
         return None
 
+    def convert_files(self, filenames):
+        if self.thread:
+            wx.MessageBox(
+                f'Processing in progress. Please wait a moment.', 
+                parent=self, 
+                style=wx.OK_DEFAULT|wx.ICON_ERROR, 
+            )
+            return
+
+        preset = self.get_selected_preset()
+        if not preset:
+            wx.MessageBox(
+                f'icon preset is not selected.', 
+                parent=self, 
+                style=wx.OK_DEFAULT|wx.ICON_ERROR, 
+            )
+            return
+
+        self.preview_sizer.Clear(True)
+        self.thread = threading.Thread(
+            target=self.__worker, 
+            args=(preset, filenames.copy()),
+            daemon=True, 
+        )
+        self.thread.start()
+
+    def __worker(self, preset, filenames):
+        for filename in filenames:
+            if not self.thread:
+                return
+            self.__convert(preset, filename)
+        self.thread = None
+
+    def __stop_worker(self):
+        th = self.thread
+        if th:
+            self.thread = None
+            th.join()
+
+    def __convert(self, preset, filename):
+        try:
+            output = convert(preset, filename)
+            event = FileConvertedEvent(output)
+            wx.QueueEvent(self, event.Clone())
+        except Exception as excep:
+            logging.error(f'Error occurred in __convert method: {str(excep)}')
+            event = FileConvertedEvent('')
+            wx.QueueEvent(self, event.Clone())
+
     def __on_file_converted(self, event):
         file_name = event.GetString()
         if file_name:
@@ -147,6 +170,17 @@ class MainFrame(wx.Frame):
             self.add_thumbnail(_convert_image_to_bitmap(image))
         else:
             self.add_thumbnail(self.blank_bitmap)
+
+    def __on_close(self, event):
+        if self.thread:
+            wx.MessageBox(
+                f'Processing in progress. Please wait a moment.', 
+                parent=self, 
+                style=wx.OK_DEFAULT|wx.ICON_ERROR, 
+            )
+            event.Veto()
+            return
+        event.Skip()
 
 # MARK: private functions
 
