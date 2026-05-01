@@ -5,12 +5,12 @@ description = "Converter from SVG file to Windows .ico file"
 authors = [
     {name = "yamakox",email = "yamakox@gmail.com"}
 ]
-license = {text = "BSD-3-Clause"}
+license = "BSD-3-Clause"
 classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
-    "License :: OSI Approved :: BSD License",
+    "Programming Language :: Python :: 3.15",
     "Operating System :: OS Independent",
     "Development Status :: 4 - Beta", 
 ]
@@ -23,6 +23,9 @@ dependencies = [
     "click (>=8.2.0,<9.0.0)"
 ]
 
+[project.urls]
+"Homepage" = "https://github.com/yamakox/svg2ico"
+
 [project.scripts]
 svg2ico = "svg2ico:main"
 
@@ -30,18 +33,16 @@ svg2ico = "svg2ico:main"
 svg2icow = "svg2ico:main"
 
 [build-system]
-requires = ["poetry-core>=1.0.0", "poetry-dynamic-versioning>=1.0.0,<2.0.0"]
+requires = ["poetry-core>=2.0.0,<3.0.0", "poetry-dynamic-versioning>=1.0.0,<2.0.0"]
 build-backend = "poetry_dynamic_versioning.backend"
 
 [tool.poetry]
+packages = [{include = "svg2ico", from = "src"}]
 version = "0.0.0"
 
-[tool.poetry.requires-plugins]
-poetry-dynamic-versioning = { version = ">=1.0.0,<2.0.0", extras = ["plugin"] }
+[tool.poetry-dynamic-versioning]
+enable = true
 
 # HowTo: poetry add debugpy --group dev && poetry install --with dev
 [tool.poetry.group.dev.dependencies]
 debugpy = "^1.8.14"
-
-[tool.poetry-dynamic-versioning]
-enable = true
